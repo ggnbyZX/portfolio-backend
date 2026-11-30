@@ -1,7 +1,7 @@
-# Express.js Portfolio Backend API
+# Express.js Portfolio Backend API — სრული CRUD ოპერაციები
 
 პორტფოლიოს ბექენდ სერვერი შექმნილია **Node.js**-ისა და **Express.js**-ის გამოყენებით.  
-სერვერი აბრუნებს მონაცემებს JSON ფორმატში და აღჭურვილია CORS მხარდაჭერით, რაც საშუალებას აძლევს ნებისმიერ ფრონტენდ აპლიკაციას (React, HTML/JS) შეუფერხებლად მიიღოს ინფორმაცია.
+პროექტში რეალიზებულია სრული **CRUD** (Create, Read, Update, Delete) ოპერაციები სამივე ძირითადი რესურსისთვის: **Users**, **Projects**, **Skills**.
 
 ---
 
@@ -11,129 +11,99 @@
 *   **Express.js (v5)** — ვებ ფრეიმვორკი REST API-სთვის
 *   **CORS** — Cross-Origin Resource Sharing მხარდაჭერა
 *   **Dotenv** — გარემოს ცვლადების (Environment Variables) მართვა
-*   **Nodemon** — დეველოპმენტ რეჟიმში სერვერის ავტომატური გადატვირთვა
+*   **Nodemon** — დეველოპმენტ რეჟიმში ავტომატური გადატვირთვა
 
 ---
 
 ## 📦 ინსტალაცია და გაშვება
 
-### 1. დამოკიდებულებების (Dependencies) ინსტალაცია:
 ```bash
+# 1. დამოკიდებულებების ინსტალაცია
 npm install
+
+# 2. სერვერის გაშვება (პორტი 5000)
+npm start
+
+# ან დეველოპმენტ რეჟიმში (nodemon):
+npm run dev
 ```
-
-### 2. სერვერის გაშვება:
-
-*   **სტანდარტული გაშვება:**
-    ```bash
-    npm start
-    ```
-*   **დეველოპმენტ რეჟიმში (ავტომატური გადატვირთვით):**
-    ```bash
-    npm run dev
-    ```
-
-სერვერი გაეშვება მისამართზე: **`http://localhost:5000`**
 
 ---
 
-## 📡 REST API ენდფოინთები (GET მეთოდები)
+## 📡 სრული CRUD ენდფოინთების დოკუმენტაცია
 
-### 1. ინფორმაცია მომხმარებლის/დეველოპერის შესახებ
-*   **მეთოდი:** `GET`
-*   **მისამართი:** `/api/user` (ან `/user`)
-*   **აღწერა:** აბრუნებს დეველოპერის პერსონალურ ინფორმაციას, ბიოგრაფიას, საკონტაქტო რეკვიზიტებსა და სოციალურ ბმულებს.
-*   **პასუხის ნიმუში (200 OK):**
+ყველა მეთოდი მუშაობს როგორც `/api/...` პრეფიქსით, ისე პირდაპირ (მაგ. `/users` და `/api/users`).
+
+### 1. 👤 Users (მომხმარებლები)
+
+| ოპერაცია | მეთოდი | მისამართი | აღწერა | პასუხის კოდი |
+| :--- | :---: | :--- | :--- | :---: |
+| **Read (ყველა)** | `GET` | `/api/users` | მომხმარებლების სიის მიღება (ფილტრი: `?position=Developer`) | `200 OK` |
+| **Read (ერთი)** | `GET` | `/api/users/:id` | კონკრეტული მომხმარებლის მიღება ID-ით | `200 OK` / `404` |
+| **Read (მთავარი)** | `GET` | `/api/user` | პორტფოლიოს მთავარი დეველოპერის ინფორმაცია | `200 OK` |
+| **Create** | `POST` | `/api/users` | ახალი მომხმარებლის დამატება | `201 Created` / `400` |
+| **Update (სრული)** | `PUT` | `/api/users/:id` | მომხმარებლის ყველა ველის განახლება | `200 OK` / `404` |
+| **Update (ნაწილობრივი)** | `PATCH` | `/api/users/:id` | მომხმარებლის კონკრეტული ველის განახლება | `200 OK` / `404` |
+| **Delete** | `DELETE` | `/api/users/:id` | მომხმარებლის წაშლა სიიდან | `200 OK` / `404` |
+
+#### POST / PUT Body მაგალითი:
 ```json
 {
-  "success": true,
-  "data": {
-    "id": 1,
-    "name": "საბა",
-    "fullName": "საბა ამირანაშვილი",
-    "role": "Junior Web Developer & Frontend Enthusiast",
-    "bio": "მოგესალმებით! მე ვარ საბა — ტექნოლოგიებითა და ვებ-დეველოპმენტით გატაცებული დეველოპერი...",
-    "location": "თბილისი, საქართველო",
-    "email": "saba.amiranashvilite05@geolab.edu.ge",
-    "phone": "+995 555 12 34 56",
-    "status": "ღია ვარ სტაჟირებისა და ახალი გამოწვევებისთვის",
-    "socialLinks": {
-      "github": "https://github.com/ggnbyZX",
-      "portfolio": "https://ggnbyzx.github.io/Portfoil/",
-      "linkedin": "https://linkedin.com",
-      "dribbble": "https://dribbble.com"
-    }
-  }
+  "name": "ნიკა კვარაცხელია",
+  "age": 24,
+  "position": "Developer",
+  "role": "Frontend Developer",
+  "email": "nika@example.com",
+  "location": "თბილისი, საქართველო"
 }
 ```
 
 ---
 
-### 2. პროექტების მასივი
-*   **მეთოდი:** `GET`
-*   **მისამართი:** `/api/projects` (ან `/projects`)
-*   **აღწერა:** აბრუნებს შესრულებული პროექტების სრულ ჩამონათვალს. მხარდაჭერილია ფილტრაცია კატეგორიით (`?category=frontend`) ან ძიება (`?search=api`).
-*   **პასუხის ნიმუში (200 OK):**
+### 2. 📂 Projects (პროექტები)
+
+| ოპერაცია | მეთოდი | მისამართი | აღწერა | პასუხის კოდი |
+| :--- | :---: | :--- | :--- | :---: |
+| **Read (ყველა)** | `GET` | `/api/projects` | პროექტების მასივი (ფილტრი: `?category=frontend` ან `?search=react`) | `200 OK` |
+| **Read (ერთი)** | `GET` | `/api/projects/:id` | კონკრეტული პროექტის მიღება ID-ით | `200 OK` / `404` |
+| **Create** | `POST` | `/api/projects` | ახალი პროექტის დამატება | `201 Created` / `400` |
+| **Update (სრული)** | `PUT` | `/api/projects/:id` | პროექტის ყველა მონაცემის განახლება | `200 OK` / `404` |
+| **Update (ნაწილობრივი)** | `PATCH` | `/api/projects/:id` | პროექტის ნაწილობრივი განახლება | `200 OK` / `404` |
+| **Delete** | `DELETE` | `/api/projects/:id` | პროექტის წაშლა სიიდან | `200 OK` / `404` |
+
+#### POST / PUT Body მაგალითი:
 ```json
 {
-  "success": true,
-  "count": 4,
-  "data": [
-    {
-      "id": 1,
-      "title": "პერსონალური პორტფოლიო ვებსაიტი",
-      "description": "სემანტიკური HTML5-ით, Tailwind CSS-ითა და რესპონსიული დიზაინით აგებული მრავალგვერდიანი პორტფოლიო.",
-      "category": "frontend",
-      "technologies": ["HTML5", "Tailwind CSS", "JavaScript", "Font Awesome"],
-      "githubUrl": "https://github.com/ggnbyZX/Portfoil",
-      "liveDemoUrl": "https://ggnbyzx.github.io/Portfoil/"
-    },
-    {
-      "id": 2,
-      "title": "თანამშრომლების მართვა & REST API",
-      "description": "JSONPlaceholder API ინტეგრაცია: GET, POST, DELETE ოპერაციები რეალურ დროში ძებნით.",
-      "category": "webapp",
-      "technologies": ["JavaScript", "Fetch API", "REST API", "Tailwind CSS"],
-      "githubUrl": "https://github.com/ggnbyZX/Portfoil",
-      "liveDemoUrl": "https://ggnbyzx.github.io/Portfoil/team.html"
-    }
-  ]
+  "title": "E-Commerce ვებსაიტი",
+  "description": "ონლაინ მაღაზია React-სა და Express-ზე",
+  "category": "fullstack",
+  "technologies": "React, Node.js, Express, MongoDB",
+  "githubUrl": "https://github.com/ggnbyZX/ecommerce"
 }
 ```
 
 ---
 
-### 3. უნარები და კომპეტენციები (მესამე მეთოდი)
-*   **მეთოდი:** `GET`
-*   **მისამართი:** `/api/skills` (ან `/skills`)
-*   **აღწერა:** აბრუნებს ტექნიკური უნარების დონეებსა და პიროვნულ კომპეტენციებს (Soft Skills).
-*   **პასუხის ნიმუში (200 OK):**
+### 3. ⚡ Skills (უნარები)
+
+| ოპერაცია | მეთოდი | მისამართი | აღწერა | პასუხის კოდი |
+| :--- | :---: | :--- | :--- | :---: |
+| **Read (ყველა)** | `GET` | `/api/skills` | უნარების მასივი (ფილტრი: `?category=frontend` ან `?level=Advanced`) | `200 OK` |
+| **Read (ერთი)** | `GET` | `/api/skills/:id` | კონკრეტული უნარის მიღება ID-ით | `200 OK` / `404` |
+| **Create** | `POST` | `/api/skills` | ახალი უნარის დამატება | `201 Created` / `400` |
+| **Update (სრული)** | `PUT` | `/api/skills/:id` | უნარის სრული განახლება | `200 OK` / `404` |
+| **Update (ნაწილობრივი)** | `PATCH` | `/api/skills/:id` | უნარის ნაწილობრივი განახლება | `200 OK` / `404` |
+| **Delete** | `DELETE` | `/api/skills/:id` | უნარის წაშლა სიიდან | `200 OK` / `404` |
+
+#### POST / PUT Body მაგალითი:
 ```json
 {
-  "success": true,
-  "data": {
-    "technicalSkills": [
-      { "name": "HTML5 & Semantic Markup", "level": "Advanced", "percentage": 95 },
-      { "name": "CSS3 & Modern Layouts", "level": "Advanced", "percentage": 90 },
-      { "name": "Tailwind CSS", "level": "Advanced", "percentage": 92 },
-      { "name": "JavaScript (ES6+)", "level": "Intermediate", "percentage": 80 },
-      { "name": "React 18 & Components", "level": "Intermediate", "percentage": 75 },
-      { "name": "Node.js & Express.js", "level": "Beginner-Intermediate", "percentage": 70 }
-    ],
-    "softSkills": [
-      { "title": "პრობლემის გადაჭრა", "description": "კოდის ეტაპობრივი დებაგინგი და ოპტიმალური გადაწყვეტის პოვნა" },
-      { "title": "გუნდური მუშაობა", "description": "კომუნიკაბელურობა და კოლეგებთან ეფექტური თანამშრომლობა" }
-    ]
-  }
+  "name": "TypeScript",
+  "level": "Intermediate",
+  "percentage": 80,
+  "category": "frontend"
 }
 ```
-
----
-
-### 4. დამატებითი ენდფოინთები:
-*   `GET /api/services` — შეთავაზებული სერვისების სია (Frontend, რესპონსიული დიზაინი, REST API)
-*   `GET /api/projects/:id` — კონკრეტული პროექტის დეტალები ID-ის მიხედვით (მაგ. `/api/projects/1`)
-*   `GET /` — API-ს მთავარი მისასალმებელი გვერდი ენდფოინთების დოკუმენტაციით
 
 ---
 
@@ -142,12 +112,12 @@ npm install
 ```text
 portfolio-backend/
 ├── data/
-│   ├── userData.js        # მომხმარებლის პროფილის მონაცემები
-│   ├── projectsData.js    # პროექტების მასივი
-│   └── skillsData.js      # უნარებისა და სერვისების მონაცემები
+│   ├── userData.js        # მომხმარებლების საწყისი მონაცემები
+│   ├── projectsData.js    # პროექტების საწყისი მონაცემები
+│   └── skillsData.js      # უნარების საწყისი მონაცემები
 ├── .env.example           # გარემოს ცვლადების ნიმუში
 ├── .gitignore             # Git-ის მიერ იგნორირებული ფაილები (node_modules)
 ├── package.json           # პროექტის კონფიგურაცია და სკრიპტები
-├── README.md              # დოკუმენტაცია
-└── server.js              # Express სერვერის მთავარი ფაილი
+├── README.md              # სრული CRUD დოკუმენტაცია
+└── server.js              # Express სერვერი CRUD როუტებითა და ლოგერით
 ```
