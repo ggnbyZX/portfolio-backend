@@ -110,7 +110,7 @@ function createCrudRouter(Model, options = {}) {
       const updated = await Model.findByIdAndUpdate(
         req.params.id,
         body,
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
 
       if (!updated) {
@@ -136,7 +136,7 @@ function createCrudRouter(Model, options = {}) {
       const updated = await Model.findByIdAndUpdate(
         req.params.id,
         { $set: req.body || {} },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
 
       if (!updated) {
