@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 
 const User = require('./models/User');
 const Project = require('./models/Project');
-const Skill = require('./models/Skill');
+const Auth = require('./models/Auth');
 const { createCrudRouter, handleDbError } = require('./routes/crudRouter');
 
 const app = express();
@@ -42,7 +42,7 @@ app.use((req, res, next) => {
 
 app.get('/', (req, res) => {
   res.json({
-    message: 'Express.js + MongoDB Portfolio Backend API - სრული CRUD ოპერაციები',
+    message: 'Express.js + MongoDB Portfolio Backend API - Auth, Projects, Users (CRUD)',
     databaseConnected: mongoose.connection.readyState === 1,
     endpoints: {
       users: {
@@ -61,13 +61,15 @@ app.get('/', (req, res) => {
         PATCH: '/api/projects/:id',
         DELETE: '/api/projects/:id'
       },
-      skills: {
-        GET: '/api/skills (ან /skills)',
-        GET_BY_ID: '/api/skills/:id',
-        POST: '/api/skills',
-        PUT: '/api/skills/:id',
-        PATCH: '/api/skills/:id',
-        DELETE: '/api/skills/:id'
+      auth: {
+        GET: '/api/auth (ან /auth)',
+        GET_BY_ID: '/api/auth/:id',
+        POST: '/api/auth',
+        REGISTER: '/api/auth/register',
+        LOGIN: '/api/auth/login',
+        PUT: '/api/auth/:id',
+        PATCH: '/api/auth/:id',
+        DELETE: '/api/auth/:id'
       }
     }
   });
@@ -97,26 +99,27 @@ app.get(['/api/user', '/user'], async (req, res) => {
   }
 });
 
-// 1. მომხმარებლების CRUD რესურსი (Users)
+// 1. მომხმარებლების CRUD რესურსი (Users ქოლექშენი)
 app.use(
   ['/api/users', '/users'],
   createCrudRouter(User, {
     resourceName: 'მომხმარებელი',
-    requiredPutFields: ['name', 'age', 'position'],
+    requiredPutFields: ['firstName', 'lastName', 'age', 'position'],
     buildFilter: (query) => {
       const filter = {};
       if (query.position) {
         filter.position = new RegExp(`^${escapeRegex(query.position)}$`, 'i');
       }
       if (query.name) {
-        filter.name = new RegExp(escapeRegex(query.name), 'i');
+        const regex = new RegExp(escapeRegex(query.name), 'i');
+        filter.$or = [{ firstName: regex }, { lastName: regex }];
       }
       return filter;
     }
   })
 );
 
-// 2. პროექტების CRUD რესურსი (Projects)
+// 2. პროექტების CRUD რესურსი (Projects ქოლექშენი)
 app.use(
   ['/api/projects', '/projects'],
   createCrudRouter(Project, {
@@ -136,19 +139,80 @@ app.use(
   })
 );
 
-// 3. უნარების CRUD რესურსი (Skills)
+// 3. Auth-ის დამატებითი register / login და სრული CRUD (Auth ქოლექშენი)
+app.post(['/api/auth/register', '/auth/register'], async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'MongoDB ბაზასთან კავშირი არ არის დამყარებული.'
+      });
+    }
+
+    const { username, email, password, role } = req.body || {};
+    const created = await Auth.create({ username, email, password, role });
+    res.status(201).json({
+      success: true,
+      message: 'რეგისტრაცია წარმატებით დასრულდა',
+      data: created
+    });
+  } catch (error) {
+    handleDbError(res, error, 'რეგისტრაციის შეცდომა');
+  }
+});
+
+app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'MongoDB ბაზასთან კავშირი არ არის დამყარებული.'
+      });
+    }
+
+    const { email, password } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'ელ-ფოსტა და პაროლი სავალდებულოა'
+      });
+    }
+
+    const account = await Auth.findOne({ email: String(email).toLowerCase().trim() });
+    if (!account || account.password !== password) {
+      return res.status(401).json({
+        success: false,
+        message: 'არასწორი ელ-ფოსტა ან პაროლი'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'ავტორიზაცია წარმატებულია',
+      data: {
+        id: account._id,
+        username: account.username,
+        email: account.email,
+        role: account.role
+      }
+    });
+  } catch (error) {
+    handleDbError(res, error, 'ავტორიზაციის შეცდომა');
+  }
+});
+
 app.use(
-  ['/api/skills', '/skills'],
-  createCrudRouter(Skill, {
-    resourceName: 'უნარი',
-    requiredPutFields: ['name', 'level'],
+  ['/api/auth', '/auth'],
+  createCrudRouter(Auth, {
+    resourceName: 'Auth ჩანაწერი',
+    requiredPutFields: ['email', 'password'],
     buildFilter: (query) => {
       const filter = {};
-      if (query.category) {
-        filter.category = new RegExp(`^${escapeRegex(query.category)}$`, 'i');
+      if (query.email) {
+        filter.email = new RegExp(escapeRegex(query.email), 'i');
       }
-      if (query.level) {
-        filter.level = new RegExp(`^${escapeRegex(query.level)}$`, 'i');
+      if (query.role) {
+        filter.role = new RegExp(`^${escapeRegex(query.role)}$`, 'i');
       }
       return filter;
     }
@@ -161,7 +225,7 @@ app.use((req, res) => {
     success: false,
     error: '404 Not Found',
     message: `მისამართი ${req.originalUrl} ვერ მოიძებნა`,
-    availableRoutes: ['/', '/api/users', '/api/projects', '/api/skills']
+    availableRoutes: ['/', '/api/users', '/api/projects', '/api/auth']
   });
 });
 
@@ -169,5 +233,5 @@ app.listen(port, () => {
   console.log(`Express სერვერი წარმატებით გაეშვა პორტზე ${port}`);
   console.log(`- Users CRUD:    http://localhost:${port}/api/users`);
   console.log(`- Projects CRUD: http://localhost:${port}/api/projects`);
-  console.log(`- Skills CRUD:   http://localhost:${port}/api/skills`);
+  console.log(`- Auth CRUD:     http://localhost:${port}/api/auth`);
 });

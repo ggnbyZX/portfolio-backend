@@ -21,6 +21,13 @@ function handleDbError(res, error, fallbackMessage) {
     });
   }
 
+  if (error.code === 11000) {
+    return res.status(400).json({
+      success: false,
+      message: 'ასეთი ჩანაწერი (მაგ. ელ-ფოსტა) უკვე არსებობს ბაზაში'
+    });
+  }
+
   return res.status(500).json({
     success: false,
     message: fallbackMessage,

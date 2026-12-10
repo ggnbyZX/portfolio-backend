@@ -35,10 +35,10 @@ const projectSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    collection: 'projects'
+    collection: 'Projects'
   }
 );
 
-const Project = mongoose.model('Project', projectSchema);
+const Project = mongoose.model('Project', projectSchema, 'Projects');
 
 module.exports = Project;

@@ -2,9 +2,14 @@ const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
   {
-    name: {
+    firstName: {
       type: String,
-      required: [true, 'სახელი სავალდებულოა'],
+      required: [true, 'სახელი (firstName) სავალდებულოა'],
+      trim: true
+    },
+    lastName: {
+      type: String,
+      required: [true, 'გვარი (lastName) სავალდებულოა'],
       trim: true
     },
     age: {
@@ -15,10 +20,6 @@ const userSchema = new mongoose.Schema(
     position: {
       type: String,
       required: [true, 'პოზიცია სავალდებულოა'],
-      trim: true
-    },
-    role: {
-      type: String,
       trim: true
     },
     email: {
@@ -46,10 +47,10 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    collection: 'users'
+    collection: 'Users'
   }
 );
 
-const User = mongoose.model('User', userSchema);
+const User = mongoose.model('User', userSchema, 'Users');
 
 module.exports = User;

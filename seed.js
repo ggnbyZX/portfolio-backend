@@ -3,11 +3,22 @@ const mongoose = require('mongoose');
 
 const User = require('./models/User');
 const Project = require('./models/Project');
-const Skill = require('./models/Skill');
+const Auth = require('./models/Auth');
 
 const initialUsers = require('./data/userData').map(({ id, ...rest }) => rest);
 const initialProjects = require('./data/projectsData').map(({ id, ...rest }) => rest);
-const initialSkills = require('./data/skillsData').map(({ id, ...rest }) => rest);
+const initialAuth = require('./data/authData');
+
+async function dropLegacyCollections(db) {
+  const existing = await db.listCollections().toArray();
+  const names = existing.map((c) => c.name);
+  for (const legacyName of ['users', 'projects', 'skills']) {
+    if (names.includes(legacyName)) {
+      await db.dropCollection(legacyName);
+      console.log(`წაიშალა ძველი ქოლექშენი: ${legacyName}`);
+    }
+  }
+}
 
 async function seedDatabase() {
   const mongoURI = process.env.MONGO_URI;
@@ -20,21 +31,23 @@ async function seedDatabase() {
     await mongoose.connect(mongoURI, { dbName: 'Portfolio' });
     console.log('MongoDB Portfolio ბაზასთან დაკავშირება წარმატებით განხორციელდა');
 
+    await dropLegacyCollections(mongoose.connection.db);
+
     await Promise.all([
       User.deleteMany({}),
       Project.deleteMany({}),
-      Skill.deleteMany({})
+      Auth.deleteMany({})
     ]);
 
-    const [createdUsers, createdProjects, createdSkills] = await Promise.all([
+    const [createdUsers, createdProjects, createdAuth] = await Promise.all([
       User.insertMany(initialUsers),
       Project.insertMany(initialProjects),
-      Skill.insertMany(initialSkills)
+      Auth.insertMany(initialAuth)
     ]);
 
-    console.log(`ჩაიწერა ${createdUsers.length} მომხმარებელი`);
-    console.log(`ჩაიწერა ${createdProjects.length} პროექტი`);
-    console.log(`ჩაიწერა ${createdSkills.length} უნარი`);
+    console.log(`Users ქოლექშენში ჩაიწერა: ${createdUsers.length} დოკუმენტი`);
+    console.log(`Projects ქოლექშენში ჩაიწერა: ${createdProjects.length} დოკუმენტი`);
+    console.log(`Auth ქოლექშენში ჩაიწერა: ${createdAuth.length} დოკუმენტი`);
   } catch (error) {
     console.error('ბაზის შევსების შეცდომა:', error.message);
     process.exitCode = 1;
