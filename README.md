@@ -1,18 +1,18 @@
-# Express.js + MongoDB Portfolio Backend API — სრული CRUD ოპერაციები
+# Express.js + MongoDB Portfolio Backend API — JWT Auth & CRUD
 
-პორტფოლიოს ბექენდ სერვერი შექმნილია **Node.js**, **Express.js** და **MongoDB (Mongoose)** ტექნოლოგიებით.  
-პროექტში რეალიზებულია სრული **CRUD** (Create, Read, Update, Delete) ოპერაციები მონაცემთა ბაზაზე (`Portfolio`) დაფუძნებული 3 ქოლექშენისთვის: **Users**, **Projects**, **Auth**.
+პორტფოლიოს ბექენდ სერვერი შექმნილია **Node.js**, **Express.js**, **MongoDB (Mongoose)** და **JWT + Bcrypt** ტექნოლოგიებით.  
+პროექტში რეალიზებულია რეგისტრაცია (`register`), ავტორიზაცია (`login`), JWT ტოკენით დაცული როუტები და სრული **CRUD** ოპერაციები (`Users`, `Projects`, `Auth`).
 
 ---
 
 ## 🚀 ტექნოლოგიური სტეკი
 
-*   **Node.js** — სერვერული JavaScript გარემო
-*   **Express.js (v5)** — ვებ ფრეიმვორკი REST API-სთვის
-*   **MongoDB & Mongoose (v9)** — NoSQL მონაცემთა ბაზა და ODM სქემები/ვალიდაცია
-*   **CORS** — Cross-Origin Resource Sharing მხარდაჭერა
-*   **Dotenv** — გარემოს ცვლადების (`PORT`, `MONGO_URI`) მართვა
-*   **Nodemon** — დეველოპმენტ რეჟიმში ავტომატური გადატვირთვა
+*   **Node.js** & **Express.js (v5)** — REST API სერვერი
+*   **MongoDB & Mongoose (v9)** — NoSQL მონაცემთა ბაზა (`Portfolio`: `Auth`, `Users`, `Projects`)
+*   **JSON Web Token (`jsonwebtoken`)** — JWT ტოკენების გენერაცია და ვალიდაცია
+*   **Bcryptjs (`bcryptjs`)** — პაროლების უსაფრთხო ჰეშირება
+*   **CORS** — Cross-Origin Resource Sharing მხარდაჭერა ფრონტენდისთვის
+*   **Dotenv** — გარემოს ცვლადების (`PORT`, `MONGO_URI`, `JWT_SECRET`) მართვა
 
 ---
 
@@ -22,65 +22,32 @@
 # 1. დამოკიდებულებების ინსტალაცია
 npm install
 
-# 2. შექმენით .env ფაილი (.env.example-ის მიხედვით) და მიუთითეთ თქვენი MongoDB Atlas URI:
+# 2. შექმენით .env ფაილი (.env.example-ის მიხედვით):
 # PORT=5000
 # MONGO_URI=mongodb+srv://<username>:<password>@cluster0.xxxxxx.mongodb.net/?retryWrites=true&w=majority
+# JWT_SECRET=your_super_secret_jwt_key
 
-# 3. საწყისი მონაცემების ჩაწერა MongoDB-ში (Users, Projects, Auth):
+# 3. საწყისი მონაცემების ჩაწერა MongoDB-ში (Users, Projects, Auth ჰეშირებული პაროლებით):
 npm run seed
 
 # 4. სერვერის გაშვება (პორტი 5000)
 npm start
-
-# ან დეველოპმენტ რეჟიმში (nodemon):
-npm run dev
 ```
 
 ---
 
-## 📡 სრული CRUD ენდფოინთების დოკუმენტაცია (MongoDB `Portfolio`)
+## 🔐 რეგისტრაცია, ავტორიზაცია და JWT ვალიდაცია
 
-ყველა მეთოდი მუშაობს როგორც `/api/...` პრეფიქსით, ისე პირდაპირ (მაგ. `/users` და `/api/users`), ხოლო კონკრეტული ჩანაწერის წაკითხვა/განახლება/წაშლა ხდება MongoDB-ს `_id`-ით.
+### 1. Auth ენდფოინთები:
+*   `POST /api/auth/register` — ახალი ანგარიშის რეგისტრაცია (`email`, `password`, არასავალდებულო `username`), აჰეშირებს პაროლს და აბრუნებს **JWT ტოკენს** (`201 Created`).
+*   `POST /api/auth/login` — არსებული ანგარიშით შესვლა (`email`, `password`), ამოწმებს პაროლს `bcrypt.compare`-ით და აბრუნებს **JWT ტოკენს** (`200 OK`).
+*   `GET /api/auth/me` *(დაცულია JWT-ით)* — აბრუნებს ავტორიზებული მომხმარებლის მონაცემებს.
 
-### 1. 👤 Users (მომხმარებლები — ქოლექშენი `Users`)
-
-| ოპერაცია | მეთოდი | მისამართი | აღწერა | პასუხის კოდი |
-| :--- | :---: | :--- | :--- | :---: |
-| **Read (ყველა)** | `GET` | `/api/users` | ყველა მომხმარებელი ბაზიდან (`?position=Developer`, `?name=საბა`) | `200 OK` |
-| **Read (ერთი)** | `GET` | `/api/users/:id` | კონკრეტული მომხმარებელი MongoDB `_id`-ით | `200 OK` / `404` |
-| **Read (მთავარი)** | `GET` | `/api/user` | პირველი მომხმარებლის მონაცემები ბაზიდან | `200 OK` / `404` |
-| **Create** | `POST` | `/api/users` | ახალი მომხმარებლის შენახვა MongoDB-ში (`firstName`, `lastName`, `age`, `position`) | `201 Created` / `400` |
-| **Update (სრული)** | `PUT` | `/api/users/:id` | მომხმარებლის სრული განახლება ბაზაში | `200 OK` / `400` / `404` |
-| **Update (ნაწილობრივი)** | `PATCH` | `/api/users/:id` | მომხმარებლის ნაწილობრივი განახლება | `200 OK` / `400` / `404` |
-| **Delete** | `DELETE` | `/api/users/:id` | მომხმარებლის წაშლა ბაზიდან | `200 OK` / `400` / `404` |
-
----
-
-### 2. 📂 Projects (პროექტები — ქოლექშენი `Projects`)
-
-| ოპერაცია | მეთოდი | მისამართი | აღწერა | პასუხის კოდი |
-| :--- | :---: | :--- | :--- | :---: |
-| **Read (ყველა)** | `GET` | `/api/projects` | პროექტების მასივი ბაზიდან (`?category=frontend`, `?search=react`) | `200 OK` |
-| **Read (ერთი)** | `GET` | `/api/projects/:id` | კონკრეტული პროექტი MongoDB `_id`-ით | `200 OK` / `404` |
-| **Create** | `POST` | `/api/projects` | ახალი პროექტის შენახვა MongoDB-ში | `201 Created` / `400` |
-| **Update (სრული)** | `PUT` | `/api/projects/:id` | პროექტის სრული განახლება ბაზაში | `200 OK` / `400` / `404` |
-| **Update (ნაწილობრივი)** | `PATCH` | `/api/projects/:id` | პროექტის ნაწილობრივი განახლება | `200 OK` / `400` / `404` |
-| **Delete** | `DELETE` | `/api/projects/:id` | პროექტის წაშლა ბაზიდან | `200 OK` / `400` / `404` |
-
----
-
-### 3. 🔐 Auth (ავტორიზაცია — ქოლექშენი `Auth`)
-
-| ოპერაცია | მეთოდი | მისამართი | აღწერა | პასუხის კოდი |
-| :--- | :---: | :--- | :--- | :---: |
-| **Read (ყველა)** | `GET` | `/api/auth` | ყველა Auth ჩანაწერი ბაზიდან (`?email=...`, `?role=admin`) | `200 OK` |
-| **Read (ერთი)** | `GET` | `/api/auth/:id` | კონკრეტული Auth ჩანაწერი MongoDB `_id`-ით | `200 OK` / `404` |
-| **Create** | `POST` | `/api/auth` | ახალი Auth ჩანაწერის შენახვა (`email`, `password`) | `201 Created` / `400` |
-| **Register** | `POST` | `/api/auth/register` | ახალი ანგარიშის რეგისტრაცია | `201 Created` / `400` |
-| **Login** | `POST` | `/api/auth/login` | ავტორიზაცია ელ-ფოსტით და პაროლით | `200 OK` / `401` |
-| **Update (სრული)** | `PUT` | `/api/auth/:id` | Auth ჩანაწერის სრული განახლება ბაზაში | `200 OK` / `400` / `404` |
-| **Update (ნაწილობრივი)** | `PATCH` | `/api/auth/:id` | Auth ჩანაწერის ნაწილობრივი განახლება | `200 OK` / `400` / `404` |
-| **Delete** | `DELETE` | `/api/auth/:id` | Auth ჩანაწერის წაშლა ბაზიდან | `200 OK` / `400` / `404` |
+### 2. JWT-ით დაცული რესურსები (`Authorization: Bearer <token>`):
+ყველა მეთოდი ქვემოთ მოცემულ რესურსებზე დაცულია [auth.js](middleware/auth.js) middleware-ით. ტოკენის გარეშე ან არასწორი ტოკენით სერვერი აბრუნებს **`401 Unauthorized`**:
+*   **Users:** `GET`, `GET /:id`, `POST`, `PUT /:id`, `PATCH /:id`, `DELETE /:id` -> `/api/users`
+*   **Projects:** `GET`, `GET /:id`, `POST`, `PUT /:id`, `PATCH /:id`, `DELETE /:id` -> `/api/projects`
+*   **Auth CRUD:** `GET`, `GET /:id`, `POST`, `PUT /:id`, `PATCH /:id`, `DELETE /:id` -> `/api/auth`
 
 ---
 
@@ -89,16 +56,18 @@ npm run dev
 ```text
 portfolio-backend/
 ├── data/                  # საწყისი სატესტო მონაცემები (seed.js-თვის)
+├── middleware/
+│   └── auth.js            # JWT ტოკენის შემოწმების Middleware (Authorization: Bearer)
 ├── models/
 │   ├── Auth.js            # Mongoose Auth მოდელი (Auth ქოლექშენი)
 │   ├── Project.js         # Mongoose Project მოდელი (Projects ქოლექშენი)
 │   └── User.js            # Mongoose User მოდელი (Users ქოლექშენი)
 ├── routes/
-│   └── crudRouter.js      # საერთო Mongoose CRUD როუტერი და შეცდომების დამმუშავებელი
-├── .env.example           # გარემოს ცვლადების ნიმუში (MONGO_URI)
+│   └── crudRouter.js      # საერთო Mongoose CRUD როუტერი Middleware მხარდაჭერით
+├── .env.example           # გარემოს ცვლადების ნიმუში (MONGO_URI, JWT_SECRET)
 ├── .gitignore             # Git-ის მიერ იგნორირებული ფაილები (.env, node_modules)
 ├── package.json           # პროექტის კონფიგურაცია და სკრიპტები
 ├── README.md              # დოკუმენტაცია
 ├── seed.js                # ბაზის საწყისი მონაცემებით შევსების სკრიპტი
-└── server.js              # Express სერვერი MongoDB კავშირით
+└── server.js              # Express სერვერი JWT დაცვითა და CORS-ით
 ```

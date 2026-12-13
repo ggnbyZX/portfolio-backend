@@ -55,17 +55,24 @@ function createCrudRouter(Model, options = {}) {
   const {
     resourceName = 'ჩანაწერი',
     buildFilter = () => ({}),
-    requiredPutFields = []
+    requiredPutFields = [],
+    middleware = [],
+    select = ''
   } = options;
 
   const router = express.Router();
+  if (middleware.length > 0) {
+    router.use(...middleware);
+  }
   router.use(requireDbConnection);
 
   // GET all records (with optional query filters)
   router.get('/', async (req, res) => {
     try {
       const filter = buildFilter(req.query);
-      const items = await Model.find(filter).sort({ createdAt: -1 });
+      const query = Model.find(filter).sort({ createdAt: -1 });
+      if (select) query.select(select);
+      const items = await query;
       res.status(200).json(items);
     } catch (error) {
       handleDbError(res, error, `${resourceName}: მონაცემების წამოღების შეცდომა`);
@@ -75,7 +82,9 @@ function createCrudRouter(Model, options = {}) {
   // GET single record by MongoDB _id
   router.get('/:id', async (req, res) => {
     try {
-      const item = await Model.findById(req.params.id);
+      const query = Model.findById(req.params.id);
+      if (select) query.select(select);
+      const item = await query;
       if (!item) {
         return res.status(404).json({
           success: false,
